@@ -177,7 +177,10 @@ class Game:
         self.screen.blit(self.hud_shade, (0, 0))  # 점수·생명 글자 뒤 어두운 띠
         self.draw_text(f"LIVES: {self.lives}", self.font, WHITE, topright=(WIDTH - 10, 10))
         self.draw_text(f"SCORE: {self.score}", self.font, WHITE, topleft=(10, 10))
-        self.draw_text(f"LV {self.level}", self.font, YELLOW, midtop=(WIDTH // 2, 10))
+        next_goal = "MAX"
+        if self.level < len(LEVEL_RULES):
+            next_goal = f"NEXT {self.level * POINTS_PER_LEVEL}"
+        self.draw_text(f"LV {self.level}  {next_goal}", self.font, YELLOW, midtop=(WIDTH // 2, 10))
         if self.game_over:
             self.draw_game_over()
         pygame.display.flip()
