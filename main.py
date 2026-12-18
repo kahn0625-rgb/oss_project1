@@ -11,6 +11,7 @@ from settings import (
 from entities import Background, Player, Enemy
 
 SPAWN_ENEMY = pygame.USEREVENT + 1  # "적을 하나 만들 때가 됐다"는 타이머 이벤트
+SHOT_INTERVAL_MS = 200
 
 
 def load_high_score():
@@ -53,6 +54,8 @@ class Game:
         """새 판을 시작한다. 스프라이트·점수·생명을 처음 상태로 되돌린다."""
         self.all_sprites = pygame.sprite.Group()  # 화면에 그릴 모든 스프라이트
         self.bullets = pygame.sprite.Group()
+        self.fire_held = False
+        self.next_shot_at = 0
         self.enemies = pygame.sprite.Group()
         self.player = Player()
         self.all_sprites.add(self.player)
@@ -75,12 +78,21 @@ class Game:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
                 elif event.key == pygame.K_SPACE and not self.game_over:
-                    bullet = self.player.shoot()
-                    if bullet is not None:
-                        self.bullets.add(bullet)
-                        self.all_sprites.add(bullet)
+                    if not self.fire_held:
+                        self.fire_held = True
+                        self.fire_bullet(pygame.time.get_ticks())
                 elif event.key == pygame.K_r and self.game_over:
                     self.reset()
+            elif event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
+                self.fire_held = False
+
+    def fire_bullet(self, now):
+        """총알을 발사하고 다음 연사 시각을 기록한다."""
+        bullet = self.player.shoot()
+        if bullet is not None:
+            self.bullets.add(bullet)
+            self.all_sprites.add(bullet)
+        self.next_shot_at = now + SHOT_INTERVAL_MS
 
     def handle_title_event(self, event):
         """시작 화면의 입력: SPACE 면 새 판 시작, ESC 면 종료. (적 생성·발사 없음)"""
@@ -101,6 +113,9 @@ class Game:
             return  # 시작 화면에서는 배경만 흐름.
 
         self.player.update(pygame.key.get_pressed())
+        now = pygame.time.get_ticks()
+        if self.fire_held and now >= self.next_shot_at:
+            self.fire_bullet(now)
         self.bullets.update()
         self.enemies.update()
 
@@ -157,7 +172,7 @@ class Game:
         self.screen.blit(self.dark_shade, (0, 0))
         self.draw_text(TITLE, self.big_font, YELLOW, center=(cx, 150))
         self.screen.blit(self.player.image, self.player.image.get_rect(center=(cx, 270)))
-        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Restart", "ESC : Quit")
+        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot / Hold to repeat", "R : Restart", "ESC : Quit")
         for i, line in enumerate(controls):
             self.draw_text(line, self.font, WHITE, center=(cx, 370 + i * 34))
         if pygame.time.get_ticks() // 500 % 2 == 0:  # 0.5초마다 깜빡임
